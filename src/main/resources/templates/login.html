@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Авторизация</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .auth-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 320px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-size: 14px;
+            color: #333;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .social-login {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+        }
+
+        .social-login img {
+            width: 50px;
+            height: 30px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+
+        .social-login img.google {
+            width: 40px;
+        }
+
+        .social-login img.yandex {
+            width: 40px;
+        }
+
+        .social-login img:hover {
+            transform: scale(1.1);
+        }
+
+        .auth-container a {
+            text-decoration: none;
+            color: #007BFF;
+            font-size: 14px;
+            display: block;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .auth-container a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            color: red;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="auth-container">
+    <h2>Авторизация</h2>
+    <form th:action="@{/login}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+        <label for="username">Логин:</label>
+        <input type="text" id="username" name="username" required>
+
+        <label for="password">Пароль:</label>
+        <input type="password" id="password" name="password" required>
+
+        <button type="submit">Войти</button>
+
+        <div class="social-login">
+            <a href="/oauth2/authorization/google">
+                <img class="google" src="/images/google.jpg" alt="Google">
+            </a>
+            <a href="/oauth2/authorization/yandex">
+                <img class="yandex" src="/images/yandex.jpg" alt="Yandex">
+            </a>
+        </div>
+    </form>
+
+    <div th:if="${param.error}" class="error-message">
+        Неверный логин или пароль!
+    </div>
+
+    <a href="/registration">Зарегистрироваться</a>
+    <a href="/forgot-password">Забыли пароль?</a>
+</div>
+
+</body>
+</html>

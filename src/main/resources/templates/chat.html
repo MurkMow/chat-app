@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Мессенджер</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+            color: #333;
+        }
+
+        header {
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header span {
+            font-weight: 600;
+        }
+
+        header button {
+            margin-left: 0.5rem;
+            padding: 0.5rem 1rem;
+            border: none;
+            background-color: #2563eb;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        header button:hover {
+            background-color: #1d4ed8;
+        }
+
+        #logoutButton {
+            background-color: #ef4444;
+        }
+
+        #logoutButton:hover {
+            background-color: #dc2626;
+        }
+
+        .message span {
+            font-weight: 600;
+        }
+
+        .message p {
+            margin: 0.25rem 0 0 0;
+            background-color: #f1f1f1;
+            padding: 0.5rem;
+            border-radius: 6px;
+        }
+
+        .own-message p {
+            background-color: #d1fae5;
+            text-align: right;
+        }
+
+        #chatWindow {
+            height: 300px;
+            overflow-y: auto;
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 1rem;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+            margin-bottom: 1rem;
+        }
+
+        #messageInput {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            margin-top: 0.5rem;
+            resize: none;
+            font-size: 14px;
+        }
+
+        #sendButton, #blockButton, #downloadButton, #downloadPeriodButton {
+            margin-top: 0.5rem;
+            padding: 0.5rem 1rem;
+            border: none;
+            background-color: #10b981;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #sendButton:hover, #blockButton:hover, #downloadButton:hover, #downloadPeriodButton:hover {
+            background-color: #059669;
+        }
+
+        #fileInput {
+            margin-top: 0.5rem;
+        }
+
+        .container {
+            display: flex;
+            padding: 2rem;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-right: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .sidebar h3 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            font-size: 18px;
+        }
+
+        #usersList {
+            list-style: none;
+            padding: 0;
+        }
+
+        #usersList li {
+            margin-bottom: 0.5rem;
+        }
+
+        #usersList a {
+            text-decoration: none;
+            color: #2563eb;
+            font-weight: 500;
+        }
+
+        #usersList a:hover {
+            text-decoration: underline;
+        }
+
+        .chat-area {
+            flex: 1;
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-area h3 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            font-size: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 0.5rem;
+        }
+
+        .filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 14px;
+        }
+
+        .filter-container label {
+            margin-right: 0.25rem;
+        }
+
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                padding: 1rem;
+            }
+
+            .sidebar {
+                margin-right: 0;
+                margin-bottom: 1rem;
+            }
+
+            .chat-area {
+                padding: 1rem;
+            }
+
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div>
+        Авторизован как: <span th:text="${currentUser}">Имя пользователя</span>
+    </div>
+    <div>
+        <button onclick="redirectToGroupChat()">Групповой чат</button>
+        <button id="logoutButton" onclick="redirectToLogin()">Выйти</button>
+    </div>
+</header>
+<div class="container">
+    <div class="sidebar">
+        <h3>Пользователи</h3>
+        <ul id="usersList">
+            <th:block th:each="user : ${users}">
+                <li>
+                    <a href="#" th:data-username="${user.username}" onclick="openChat(this)">
+                        <span th:text="${user.username}">Пользователь</span>
+                    </a>
+                </li>
+            </th:block>
+        </ul>
+    </div>
+    <div class="chat-area">
+        <h3 id="chatHeader">Выберите пользователя</h3>
+        <div id="chatWindow">
+            <p>Чат с пользователем будет отображаться здесь.</p>
+        </div>
+        <div class="filter-container">
+            <label for="startDate">Начало:</label>
+            <input type="datetime-local" id="startDate" name="startDate">
+            <label for="endDate">Конец:</label>
+            <input type="datetime-local" id="endDate" name="endDate">
+            <button id="downloadButton" onclick="downloadChatHistory()">Скачать всю переписку</button>
+            <button id="downloadPeriodButton" onclick="downloadChatHistoryWithinPeriod()">За период</button>
+        </div>
+        <textarea id="messageInput" placeholder="Введите сообщение..."></textarea>
+        <input type="file" id="fileInput" />
+        <button id="sendButton" onclick="sendMessage()">Отправить</button>
+        <button id="blockButton" onclick="toggleBlock()">Заблокировать/Разблокировать</button>
+    </div>
+</div>
+
+<script>
+    let currentReceiver = '';
+    let messageUpdateInterval;
+
+    const csrfToken = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+    const csrfHeader = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+
+    function redirectToLogin() {
+        window.location.href = "/login";
+    }
+
+    function redirectToGroupChat() {
+        window.location.href = "/chats/GroupChat";
+    }
+
+    function openChat(element) {
+        currentReceiver = element.getAttribute('data-username');
+        document.getElementById('chatHeader').innerText = 'Чат с ' + currentReceiver;
+        loadMessages(currentReceiver);
+        startMessagePolling();
+    }
+
+    function startMessagePolling() {
+        stopMessagePolling();
+        messageUpdateInterval = setInterval(() => {
+            loadMessages(currentReceiver);
+        }, 5000);
+    }
+
+    function stopMessagePolling() {
+        if (messageUpdateInterval) {
+            clearInterval(messageUpdateInterval);
+        }
+    }
+
+    function sendMessage() {
+        const message = document.getElementById('messageInput').value;
+        const file = document.getElementById('fileInput').files[0];
+
+        if (!message && !file) {
+            alert('Введите сообщение или выберите файл для отправки');
+            return;
+        }
+
+        if (file) {
+            const formData = new FormData();
+            formData.append("file", file);
+
+            fetch('/files/upload', {
+                method: 'POST',
+                headers: {
+                    [csrfHeader]: csrfToken
+                },
+                body: formData
+            })
+                .then(response => response.text())
+                .then(fileDownloadUrl => {
+                    sendTextMessage(`Файл: <a href="${fileDownloadUrl}" target="_blank" download>Скачать</a>`);
+                })
+                .catch(err => console.error('Ошибка загрузки файла:', err));
+        } else {
+            sendTextMessage(message);
+        }
+    }
+
+    function sendTextMessage(content) {
+        const data = {
+            receiver: currentReceiver,
+            content: content
+        };
+
+        fetch('/api/messages', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                [csrfHeader]: csrfToken
+            },
+            body: JSON.stringify(data)
+        })
+            .then(response => {
+                if (!response.ok) throw new Error("Ошибка при отправке сообщения");
+                return response.json();
+            })
+            .then(() => {
+                document.getElementById('messageInput').value = '';
+                document.getElementById('fileInput').value = '';
+                loadMessages(currentReceiver);
+            })
+            .catch(error => console.error('Ошибка отправки сообщения:', error));
+    }
+
+    function loadMessages(receiver) {
+        fetch(`/api/messages/${receiver}`)
+            .then(response => response.json())
+            .then(messages => {
+                const chatWindow = document.getElementById('chatWindow');
+                chatWindow.innerHTML = '';
+
+                messages.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+                const currentUser = document.querySelector('[th\\:text="${currentUser}"]')?.textContent?.trim();
+
+                messages.forEach(message => {
+                    const messageElement = document.createElement('div');
+                    messageElement.classList.add('message');
+
+                    const timestamp = new Date(message.timestamp);
+                    const formattedTime = timestamp.toLocaleTimeString() + ' ' + timestamp.toLocaleDateString();
+
+                    const sender = message.senderUser ? message.senderUser.username : 'Неизвестно';
+
+                    messageElement.innerHTML = `<span>${sender} (${formattedTime}):</span><p>${message.content}</p>`;
+                    if (sender === currentUser) {
+                        messageElement.classList.add('own-message');
+                    }
+
+                    chatWindow.appendChild(messageElement);
+                });
+
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            })
+            .catch(error => console.error('Ошибка загрузки сообщений:', error));
+    }
+
+    function formatDateToServerFormat(date) {
+        const dateObj = new Date(date);
+        const pad = num => String(num).padStart(2, '0');
+        return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+    }
+
+    function downloadChatHistory() {
+        if (currentReceiver) {
+            window.location.href = `/files/downloadChatHistory?receiver=${currentReceiver}`;
+        } else {
+            alert("Выберите пользователя для скачивания переписки.");
+        }
+    }
+
+    function downloadChatHistoryWithinPeriod() {
+        const start = document.getElementById('startDate').value;
+        const end = document.getElementById('endDate').value;
+
+        if (!start || !end) {
+            alert('Укажите начало и конец периода');
+            return;
+        }
+
+        const startFormatted = formatDateToServerFormat(start);
+        const endFormatted = formatDateToServerFormat(end);
+
+        window.location.href = `/files/downloadChatHistoryWithinPeriod?receiver=${currentReceiver}&startDate=${startFormatted}&endDate=${endFormatted}`;
+    }
+
+    function toggleBlock() {
+        fetch(`/api/block/status/${currentReceiver}`)
+            .then(res => res.json())
+            .then(isBlocked => {
+                const url = isBlocked ? `/api/block/unblock/${currentReceiver}` : `/api/block/block/${currentReceiver}`;
+                const method = isBlocked ? 'DELETE' : 'POST';
+
+                fetch(url, {
+                    method: method,
+                    headers: {
+                        [csrfHeader]: csrfToken
+                    }
+                })
+                    .then(response => {
+                        if (response.ok) {
+                            alert(isBlocked ? 'Пользователь разблокирован' : 'Пользователь заблокирован');
+                            updateBlockButtonState(!isBlocked);
+                        } else {
+                            alert('Произошла ошибка при изменении блокировки');
+                        }
+                    })
+                    .catch(error => console.error('Ошибка при изменении блокировки:', error));
+            });
+    }
+
+    function updateBlockButtonState(isBlocked) {
+        const button = document.getElementById('blockButton');
+        button.innerText = isBlocked ? 'Разблокировать' : 'Заблокировать';
+    }
+</script>
+
+</body>
+</html>

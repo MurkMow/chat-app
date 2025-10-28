@@ -1,0 +1,13 @@
+﻿target/
+build/
+.idea/
+*.iml
+.vscode/
+
+# локальные конфиги и секреты
+src/main/resources/application.properties
+src/main/resources/application-local.properties
+.env
+
+# файлы загрузок
+uploads/
